@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 临时文件
+*.tmp
+*~
+.DS_Store
+Thumbs.db

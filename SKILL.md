@@ -1,0 +1,121 @@
+---
+name: civ6-mod-making-kit
+description: 文明6 (Civilization VI) mod 制作全流程方法论。覆盖自定义文明/领袖/单位/区域/建筑/总督、Modifier 与 Requirement 系统、文本本地化、LUA 脚本、图标颜色、artdef 3D 模型与音乐复用、BLP 美术打包、日志故障诊断。带 10 章深度文档（docs/）、可复用脚本（scripts/）与从零到一完整清单。当用户要求"做一个文明6 mod / 文明6 mod 不生效 / 文明6 文本显示 LOC 代码 / 文明6 图标空白 / 文明6 进图报错"等场景时使用。
+---
+
+# 文明6 Mod 制作方法论（总纲）
+
+> 从零到一、经过真实项目反复验证的文明6 mod 制作方法论。
+> 本文件是速查入口；深度细节在各章节文档（docs/）中。
+
+## 何时使用
+
+用户要制作或修改《文明6》(Sid Meier's Civilization VI) 的 mod，包括：
+
+- 自定义文明 / 领袖 / 特色单位 / 特色区域 / 特色建筑 / 总督
+- 数值调整（速度、科技成本、单位属性、产出加成）
+- 文本本地化（中英等多语言）
+- 美术（领袖立绘、文明/单位图标、总督头像、外交背景）打包进 BLP
+- LUA 脚本逻辑
+- 排查 mod 报错（文本显示 LOC 代码、图标空白、能选领袖但进图报错、区域平地等）
+
+## 核心心法（三句话）
+
+1. **一切实体都是 Type**：文明/领袖/单位/区域/建筑/Trait/能力/总督……都必须先在 `Types` 表注册（Kind 用游戏已有值），再在其他表引用。先注册、再使用。
+2. **挂载表决定"何时生效"，Collection 决定"影响谁"，Requirement 决定"什么条件下"**：三者互相独立，想清楚再写。
+3. **四套独立数据库**：游戏数据（UpdateDatabase）、文本（UpdateText）、图标（UpdateIcons）、颜色（UpdateColors）各走各的 Action，绝不混放；文本必须前端+游戏内**双加载**。
+
+## 铁律速查（细节见 docs/）
+
+### 数据与结构
+1. 文本双加载：同一个 UpdateText 动作同时放在 `<InGameActions>` 和 `<FrontEndActions>`（两套 Localization 数据库，只加载一端 → 游戏内显示 LOC 代码）。
+2. 文本最稳写法：`<GameData><LocalizedText><Row Language="en_US" Tag=".." Text=".."/></LocalizedText></GameData>`。**避免** `<BaseGameText>`/`<EnglishText>`（视图触发器，一冲突整个文件文本全灭）和 `<Replace>`（依赖键已存在）。文本键必须先与官方查重。
+3. Colors/PlayerColors 走 `UpdateColors`，Icon 各表走 `UpdateIcons`，都进独立数据库，**绝不能**放进 gameplay XML（UpdateDatabase）。
+4. 新单位/区域必须挂 `TraitType` 且 `Traits` 表注册；自定义单位的 `PseudoYieldType`/`AiType` 只能用游戏已有值。
+5. 挂载表决定生效范围：`TraitModifiers`=玩家全局；限定区域/建筑用 `DistrictModifiers`/`BuildingModifiers` + SINGLE_CITY 类 modifier（参照官方兵营链路）。
+6. 总督 promotion 只支持城市级（SINGLE_CITY）效果；玩家全局级 modifier 挂总督 promotion 不生效。
+
+### LUA
+7. 判断文明/领袖一律用 `PlayerConfigurations[pid]:GetCivilizationTypeName()` / `GetLeaderTypeName()`——**pPlayer 没有 IsMajor()/GetCivilizationType() 等方法**，用了每回合 runtime error。
+8. 每回合事件：`GameEvents.OnGameTurnStarted.Add(fn)`（参数=回合数）；玩家遍历：`PlayerManager.GetAliveIDs()`；玩家单位：`Players[pid]:GetUnits():Members()` 返回 `(i, unit)` 双变量。
+9. Lua 5.1 不支持 `goto`。
+10. 能用数据 modifier 实现的效果绝不写 LUA；LUA 只留给"动态跟随"类需求。
+
+### artdef / 3D / 音乐
+11. mod 的 artdef **文件名必须与 .dep 的 `ArtDefPath` 注册名一致**，最佳实践=与官方同名（`ArtDefs/Leaders.artdef` 等）。自定义前缀名=静默失败（立绘回退默认、区域平地、不报错）。
+12. .dep 用官方完整结构：直接抄官方 DLC（如 Byzantium_Gaul）的 .dep 改 ID，保留全部 SystemDependencies/ArtDefDependencies/LibraryDependencies。简化版 dep → 贴图资源加载不全。
+13. 区域 3D 模型 = **两级 artdef**：`Districts.artdef`（本体 + Landmark Xref）+ `Landmarks.artdef`（模型条目）。缺任何一个 → 平地。
+14. 音乐复用 = 在 `ArtDefs/Civilizations.artdef` 给文明加 `Audio` 子集合 `XrefName=England` 等官方文明名（游戏触发 `Play_Music_<XrefName>`，复用官方 bank，无需自制音频）。
+
+### BLP 美术管线
+15. BLP 打包纯命令行可行：Civ6 SDK（AppID=**404350**）自带 `AssetModTools\Cooker\Civ6AssetCooker_FinalRelease.exe`，无需 ModBuddy GUI。
+16. 类名两套（写反必失败）：`.xlp` 的 `m_ClassName`=`UITexture`（UI图标）/`LeaderFallback`（立绘）；`.tex` 的 `m_ClassName`=`UserInterface`（UI图标）/`Leader_Fallback`（立绘）。
+17. **BLP 包名必须用官方标准名**：领袖立绘=`LeaderFallbackImages`、选人/加载/外交 UI 图=`UI/UI_Leaders`、图标=`UI/Icons`。自定义包名=静默不加载（"Unable to resolve Package"），所有界面空白。
+18. 图标必须多尺寸 + Atlas：`IconTextureAtlases` 每个 IconSize 一行 + `IconDefinitions` 用 Atlas/Index 收口。缺哪个尺寸哪个界面空白。
+19. 纯 2D 立绘方案：**不提供 Leaders.artdef**（modinfo Files 和 dep 的 ArtDefPath 都不声明）→ 3D 场景自动回退立绘；配 LoadingInfo / DiplomacyInfo / PortraitBackground 三件套。
+20. 手写 DDS：`dwPitchOrLinearSize`=width×4（每行字节数），不是整图字节数，写错图像撕裂；Cooker 接受未压缩 `PF_R8G8B8A8_UNORM`。
+
+### 文本与界面
+21. `Civilizations.Description` 是加载界面**顶部大标题**，官方格式是短词（如 "Japanese Empire"），绝不写长文；文明长背景写 `LOC_LOADING_INFO_<LeaderType>`。
+22. `Players.Portrait="LEADER_X_NEUTRAL"` 会自动找同名 `LEADER_X_NEUTRAL_DIP`（1920x1080），无需配置。
+23. `Governors.PortraitImage` 填**纹理名**（全局按名查 BLP），不是 `ICON_` 名。
+24. 文本里的 `[ICON_XXX]` token 必须用**官方真实词表**（在官方 `Base/Assets/Text/en_US/*.xml` 里 grep 查全），写错=界面显示原文。
+25. 领袖头像源图必须**预裁成圆形**（UI 不做遮罩）；文明图标反而是方形。
+26. IconAliases 的 OtherName 只能引用**已加载**的图标——DLC 图标（如 `ICON_GOVERNOR_*` 在迭起兴衰）mod 加载时还没注册，会外键失败，需自建图标。
+
+### 诊断
+27. 进图报错（能选领袖、一点开始就失败）→ `Database.log` 搜 `Failed Validation`；**不带文件名的** `Invalid Reference on <表>.<列>` 才致命（带文件名的 XMLSerializer 报错只是跳过该行）。
+28. **XMLSerializer 级联陷阱**：一个文件里表名写错 → `no such table` → 该文件**后续所有表**都不插入 → 前面已插入的表引用悬空 → Failed Validation。写错表名比写错值致命得多。
+29. 排查前先 `grep "Loading Mod -" Modding.log` 确认实际启用了哪些 mod（创意工坊 mod 也算）。
+30. 测试必须**新开一局**：旧存档不重载 mod 数据。
+
+## 标准工作流（从零做一个文明 mod）
+
+> 完整打勾清单见 `docs/10-full-checklist.md`。
+
+1. **前置**：确认规则集（风云变幻 = `Expansion2`，需 Gathering Storm DLC）；找官方最小 DLC（Byzantium_Gaul）做模板。
+2. **目录与 modinfo**：`Mods/<ModName>/` + 同名 `.modinfo`；`<Files>` 列出全部文件；文本双加载。
+3. **游戏数据**（UpdateDatabase）：Types 先注册 → Traits → CivilizationTraits/LeaderTraits → 实体表 → TraitModifiers。
+4. **文本**（UpdateText，双加载）：LocalizedText + Row 属性格式，键查重。
+5. **图标/颜色**（UpdateIcons / UpdateColors 独立库）。
+6. **前端 Players 配置**（FrontEndActions）：不注册 Players 表领袖不会出现在选择界面。
+7. **ArtDef 三件套**（UpdateArt + .dep）：立绘/模型/音乐。
+8. **能力实现**：modifier 优先，LUA 最后。
+9. **验证**：脚本校验（scripts/）+ 三个日志（Modding/Database/Lua）+ 新开一局实测。
+
+## 文档导航
+
+| 章节 | 内容 |
+|------|------|
+| [docs/01-mod-structure.md](docs/01-mod-structure.md) | mod 结构、modinfo 节点、Action 类型、加载流程 |
+| [docs/02-database-and-types.md](docs/02-database-and-types.md) | Type 体系、Trait 绑定、创建实体链路 |
+| [docs/03-modifier-system.md](docs/03-modifier-system.md) | Modifier 五层结构、挂载表、Requirement 分类、常用 modifier 速查 |
+| [docs/04-text-localization.md](docs/04-text-localization.md) | 两套本地化库、文本格式铁律、键查重 |
+| [docs/05-lua-scripting.md](docs/05-lua-scripting.md) | LUA API 铁律、常见错误、设计原则 |
+| [docs/06-icons-colors.md](docs/06-icons-colors.md) | 图标多尺寸+Atlas、IconAliases 边界、颜色 |
+| [docs/07-artdef-3d-music.md](docs/07-artdef-3d-music.md) | .dep、artdef 命名、区域两级模型、音乐复用 |
+| [docs/08-blp-art-pipeline.md](docs/08-blp-art-pipeline.md) | 命令行 BLP 打包全流程、类名两套、官方包名 |
+| [docs/09-debugging.md](docs/09-debugging.md) | 日志定位、Failed Validation、级联陷阱、症状→原因速查 |
+| [docs/10-full-checklist.md](docs/10-full-checklist.md) | 从零到一完整打勾清单 |
+
+## 脚本工具（scripts/）
+
+- `column_check.py`：解析官方 schema（420+ 表），校验 mod 每张表的列名/表名，揪出写错的列。
+- `key_check.py`：文本键与官方全量键查重，防撞键。
+- `scan_logs.py`：一键扫描三个日志，输出致命/无害结论。
+
+## 权威资源（详见 references/resources.md）
+
+- Sukritact Modding Wiki（Modifier/Effect/Requirement 权威）
+- Hemmelfort 中文教程（TraitType/文本/LUA）
+- CivFanatics《Using Modifiers》系列
+- **官方游戏文件是第一参考**：`Base/Assets/Gameplay/Data/*.xml` 所有效果先 grep 官方现成实现；`Schema/*.sql` 是表结构权威。
+
+## 铁律背后的方法论
+
+- **先查官方文件，再查社区**：任何效果先 grep 官方 XML 看现成实现。
+- **理解三件事**：挂载=何时生效、Collection=影响谁、Requirement=什么条件。
+- **文本/图标/颜色/数据分库**：各走各的 Action，别混放。
+- **LUA 是最后手段**：优先数据实现。
+- **每改必查日志**：Modding.log / Database.log / Lua.log。
+- **静默失败是常态**：artdef 命名错、BLP 包名错、文件名不匹配，都不报错——改完必进游戏实测。
