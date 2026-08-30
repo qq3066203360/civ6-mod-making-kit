@@ -17,6 +17,13 @@
 
 所有结论都来自真实 mod 项目的反复验证——包括成功路径和血泪教训。
 
+内置**原版数据速查表**（常用表结构、1000+ ModifierType、300+ RequirementType、官方枚举值，全部预生成自游戏文件）：AI 写 mod 时按表精准查询，不必反复遍历原版文件——**省 token，也省时间**。
+
+## 模型适配说明
+
+> ⚠️ 本 skill 主要在**免费 DeepSeek**、低价 **GLM（glm-5.3-flash）** 与 **HY4** 上测试迭代。
+> **GPT / Claude 等模型的工作方式可能与此不符**（对文档的遵循度、工具调用习惯、上下文管理策略不同），使用时请根据所用模型自行调整流程与检索节奏。
+
 ## 作者
 
 **月晓雪**（月晓雪）
@@ -41,11 +48,15 @@ civ6-mod-making-kit/
 │   ├── 08-blp-art-pipeline.md  #   ⑧ BLP 美术管线（纯命令行）
 │   ├── 09-debugging.md         #   ⑨ 故障诊断
 │   └── 10-full-checklist.md    #   ⑩ 从零到一完整清单
-├── references/resources.md     # 权威资源清单（Sukritact Wiki 等）
+├── references/                 # 速查表 + 资源清单（由脚本预生成）
+│   ├── vanilla-cheatsheet.md   #   常用表结构 + 官方枚举值 + 精准检索策略
+│   ├── vanilla-modifiers.md    #   官方 ModifierType/RequirementType 全清单
+│   └── resources.md            #   权威资源清单（Sukritact Wiki 等）
 ├── scripts/                    # 可复用工具脚本
 │   ├── column_check.py         #   表/列名校验（对照官方 schema）
 │   ├── key_check.py            #   文本键查重（防撞官方键）
-│   └── scan_logs.py            #   日志快速诊断
+│   ├── scan_logs.py            #   日志快速诊断
+│   └── gen_cheatsheet.py       #   重新生成 references/ 速查表
 ├── LICENSE                     # MIT
 ├── DISCLAIMER.md               # 免责声明
 └── README.md                   # 本文件
@@ -68,6 +79,9 @@ AI 会加载 `SKILL.md`，按铁律和标准工作流帮你产出 mod，避免�
 ### 方式三：使用工具脚本
 
 ```bash
+# 0. 生成/更新原版速查表（写 mod 前跑一次；游戏大版本更新后重跑）
+python scripts/gen_cheatsheet.py --game "<游戏安装目录>"
+
 # 1. 校验你的 mod 里每个表的列名是否都存在于官方 schema
 python scripts/column_check.py --game "<游戏安装目录>" --mod "<你的 mod 目录>"
 

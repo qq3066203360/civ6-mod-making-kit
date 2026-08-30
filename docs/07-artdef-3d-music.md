@@ -71,8 +71,8 @@ ArtDefs/Civilizations.artdef
 1. **不提供 Leaders.artdef**（modinfo `<Files>` 和 dep 的 `ArtDefPath` 都不声明）→ 3D 场景自动回退 `FallbackLeaders.artdef` 的 `FALLBACK_NEUTRAL_*` 立绘
 2. **包名官方标准**：立绘包=`LeaderFallbackImages`、UI 图包=`UI/UI_Leaders`（见 docs/08）
 3. **三张表**（纹理进 `UI/UI_Leaders.blp`）：
-   - `LoadingInfo`：`ForegroundImage=<LEADER_X_NEUTRAL>`（立绘）+ `BackgroundImage=<LEADER_X_LOADING>`（1920x1080 场景）+ `PlayDawnOfManAudio=1`
-   - `DiplomacyInfo`：`BackgroundImage=<LEADER_X_NEUTRAL_DIP>`（1920x1080 场景）
+   - `LoadingInfo`：`ForegroundImage=<LEADER_X_NEUTRAL>`（立绘 1024x1024）+ `BackgroundImage=<LEADER_X_LOADING>`（背景 1920x941）+ `PlayDawnOfManAudio=1`
+   - `DiplomacyInfo`：`BackgroundImage=<LEADER_X_NEUTRAL_DIP>`（背景 1920x941）
    - `Players.PortraitBackground`：缺省用名为 `<LeaderType>_BACKGROUND` 的纹理即可（PlayerSetupLogic.lua 优先读字段，fallback 按纹理名）
 
 > 注意：音乐在 `Civilizations.artdef`，删掉 Leaders.artdef 不影响主题音乐。

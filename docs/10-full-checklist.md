@@ -61,7 +61,7 @@
 
 ## Step 7 能力实现（modifier 优先）
 
-- [ ] 效果先查官方 modifier 再写：`Modifiers.xml`/`DynamicModifiers` 表 grep 现成实现
+- [ ] 效果先查速查表再写：`references/vanilla-modifiers.md` grep 关键词（官方 1000+ ModifierType 清单）；缺了再按 Token 经济四步精准定位官方文件
 - [ ] **挂载表决定生效范围**：TraitModifiers=全局；DistrictModifiers/BuildingModifiers=SINGLE_CITY 限定区域/建筑
 - [ ] **总督能力只支持城市级（SINGLE_CITY）**：玩家全局级 modifier 挂总督 promotion 不生效
 - [ ] Requirement 分类齐全（CITY/PLAYER/UNIT/PLOT...），`SubjectRequirementSetId` 限作用对象
@@ -80,7 +80,7 @@
 
 ## 方法论总结
 
-1. **先查官方文件，再查社区**：任何效果先 grep 官方 XML 看现成实现
+1. **先查速查表，再查官方，最后查社区**：references/ 速查表覆盖表结构/枚举/Modifier 清单；官方文件只做精准 grep，不通读
 2. **理解"挂载=何时生效、Collection=影响谁、Requirement=条件"**：三者独立，想清楚再写
 3. **文本/图标/颜色/数据分库**：各走各的 Action，别混放
 4. **LUA 是最后手段**：优先数据实现；LUA 只用 PlayerConfigurations 判断玩家、用官方验证过的 API

@@ -1,12 +1,17 @@
 ---
 name: civ6-mod-making-kit
-description: 文明6 (Civilization VI) mod 制作全流程方法论。覆盖自定义文明/领袖/单位/区域/建筑/总督、Modifier 与 Requirement 系统、文本本地化、LUA 脚本、图标颜色、artdef 3D 模型与音乐复用、BLP 美术打包、日志故障诊断。带 10 章深度文档（docs/）、可复用脚本（scripts/）与从零到一完整清单。当用户要求"做一个文明6 mod / 文明6 mod 不生效 / 文明6 文本显示 LOC 代码 / 文明6 图标空白 / 文明6 进图报错"等场景时使用。
+description: 文明6 (Civilization VI) mod 制作全流程方法论，附原版数据速查表（省 token）。覆盖自定义文明/领袖/单位/区域/建筑/总督、Modifier 与 Requirement 系统、文本本地化、LUA 脚本、图标颜色、artdef 3D 模型与音乐复用、BLP 美术打包、日志故障诊断。带 10 章深度文档（docs/）、原版速查表（references/）、可复用脚本（scripts/）与从零到一完整清单。当用户要求"做一个文明6 mod / 文明6 mod 不生效 / 文明6 文本显示 LOC 代码 / 文明6 图标空白 / 文明6 进图报错"等场景时使用。
 ---
 
 # 文明6 Mod 制作方法论（总纲）
 
 > 从零到一、经过真实项目反复验证的文明6 mod 制作方法论。
 > 本文件是速查入口；深度细节在各章节文档（docs/）中。
+
+## 模型适配说明
+
+> ⚠️ 本方法论主要在**免费 DeepSeek**、低价 **GLM（glm-5.3-flash）** 与 **HY4** 上测试迭代。
+> **GPT / Claude 等模型的工作方式可能与此不符**（对文档的遵循度、工具调用习惯、上下文管理策略不同），使用时请根据所用模型自行调整流程与检索节奏。
 
 ## 何时使用
 
@@ -57,7 +62,7 @@ description: 文明6 (Civilization VI) mod 制作全流程方法论。覆盖自�
 
 ### 文本与界面
 21. `Civilizations.Description` 是加载界面**顶部大标题**，官方格式是短词（如 "Japanese Empire"），绝不写长文；文明长背景写 `LOC_LOADING_INFO_<LeaderType>`。
-22. `Players.Portrait="LEADER_X_NEUTRAL"` 会自动找同名 `LEADER_X_NEUTRAL_DIP`（1920x1080），无需配置。
+22. `Players.Portrait="LEADER_X_NEUTRAL"` 会自动找同名 `LEADER_X_NEUTRAL_DIP`，无需配置。**尺寸规格（实测推荐）**：立绘=1024x1024，背景场景=1920x941。
 23. `Governors.PortraitImage` 填**纹理名**（全局按名查 BLP），不是 `ICON_` 名。
 24. 文本里的 `[ICON_XXX]` token 必须用**官方真实词表**（在官方 `Base/Assets/Text/en_US/*.xml` 里 grep 查全），写错=界面显示原文。
 25. 领袖头像源图必须**预裁成圆形**（UI 不做遮罩）；文明图标反而是方形。
@@ -69,11 +74,26 @@ description: 文明6 (Civilization VI) mod 制作全流程方法论。覆盖自�
 29. 排查前先 `grep "Loading Mod -" Modding.log` 确认实际启用了哪些 mod（创意工坊 mod 也算）。
 30. 测试必须**新开一局**：旧存档不重载 mod 数据。
 
+## Token 经济（先读表，再动手）
+
+写 mod 最烧 token 的行为是反复遍历原版文件。**任何查询严格按下面顺序走**：
+
+1. **先查速查表**（references/，由官方文件预生成，几十 KB 按需 grep）:
+   - `vanilla-cheatsheet.md`：常用表的主键+全部列名、KIND/YIELD/ERA/DOMAIN/PSEUDOYIELD 官方枚举值——表名/列名/枚举值查询 90% 到此终结。
+   - `vanilla-modifiers.md`：官方 1000+ ModifierType / 300+ RequirementType 全清单（按前缀分组）——实现效果前先 grep 关键词，确认官方有现成类型。
+2. **速查表没有，再一步定位官方文件**（精准 grep，不是全库搜）:
+   - 找某表的数据实例: `grep -rl "<表名>" "<游戏目录>/Base/Assets/Gameplay/Data"`
+   - 找某 Type 定义/使用处: `grep -rl "<Type名>" "<游戏目录>/Base/Assets"`（DLC 内容再加 DLC 目录）
+3. **找到文件只读相关行**: `grep -n -A5 "<Type名>" "<文件>"`——绝不通读整文件、绝不递归整个游戏目录。
+4. **绝不凭记忆猜**表名/列名/枚举值——猜错就是 Failed Validation，速查表与官方 schema 是唯一事实来源。
+
+> 官方 XML 有两种行格式：属性式 `<Row Type="X" .../>` 与子元素式 `<Row><Type>X</Type></Row>`，引擎都认；速查表脚本两种都已覆盖。
+
 ## 标准工作流（从零做一个文明 mod）
 
 > 完整打勾清单见 `docs/10-full-checklist.md`。
 
-1. **前置**：确认规则集（风云变幻 = `Expansion2`，需 Gathering Storm DLC）；找官方最小 DLC（Byzantium_Gaul）做模板。
+1. **前置**：确认规则集（风云变幻 = `Expansion2`，需 Gathering Storm DLC）；按上面"Token 经济"先查速查表，官方最小 DLC（Byzantium_Gaul）只当结构模板**精准 grep**，不通读。
 2. **目录与 modinfo**：`Mods/<ModName>/` + 同名 `.modinfo`；`<Files>` 列出全部文件；文本双加载。
 3. **游戏数据**（UpdateDatabase）：Types 先注册 → Traits → CivilizationTraits/LeaderTraits → 实体表 → TraitModifiers。
 4. **文本**（UpdateText，双加载）：LocalizedText + Row 属性格式，键查重。
@@ -103,17 +123,24 @@ description: 文明6 (Civilization VI) mod 制作全流程方法论。覆盖自�
 - `column_check.py`：解析官方 schema（420+ 表），校验 mod 每张表的列名/表名，揪出写错的列。
 - `key_check.py`：文本键与官方全量键查重，防撞键。
 - `scan_logs.py`：一键扫描三个日志，输出致命/无害结论。
+- `gen_cheatsheet.py`：从本机游戏文件重新生成 references/ 两份速查表（游戏大版本更新后建议重跑）。
+
+## 速查表（references/，写 mod 的第一查询点）
+
+- `vanilla-cheatsheet.md`：常用表主键+列名速查、官方枚举值、精准检索策略（Token 经济四步）。
+- `vanilla-modifiers.md`：官方 ModifierType（1003）/ RequirementType（300）全清单，按前缀分组，供 grep。
+- 生成命令：`python scripts/gen_cheatsheet.py --game "<游戏目录>"`。
 
 ## 权威资源（详见 references/resources.md）
 
 - Sukritact Modding Wiki（Modifier/Effect/Requirement 权威）
 - Hemmelfort 中文教程（TraitType/文本/LUA）
 - CivFanatics《Using Modifiers》系列
-- **官方游戏文件是第一参考**：`Base/Assets/Gameplay/Data/*.xml` 所有效果先 grep 官方现成实现；`Schema/*.sql` 是表结构权威。
+- **速查表是第一参考**：references/ 两份速查表预生成自官方文件；官方文件按"Token 经济"四步精准检索，不遍历。
 
 ## 铁律背后的方法论
 
-- **先查官方文件，再查社区**：任何效果先 grep 官方 XML 看现成实现。
+- **先查速查表，再查官方，最后查社区**：references/ 速查表 → 官方文件精准 grep → 社区教程。
 - **理解三件事**：挂载=何时生效、Collection=影响谁、Requirement=什么条件。
 - **文本/图标/颜色/数据分库**：各走各的 Action，别混放。
 - **LUA 是最后手段**：优先数据实现。

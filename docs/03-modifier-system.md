@@ -15,7 +15,7 @@
 └─ ModifierArguments（参数）：由 EffectType 决定有哪些参数（YieldType/Amount/AbilityType...）
 ```
 
-所有可用的 ModifierType 在 `DynamicModifiers` 表注册（官方 Modifiers.xml 中 `<Row Type="..." Kind="KIND_MODIFIER"/>`）。**任何效果先 grep 官方 Modifiers.xml 找现成实现**。
+所有可用的 ModifierType 在 `DynamicModifiers` 表注册（官方 Modifiers.xml 中 `<Row Type="..." Kind="KIND_MODIFIER"/>`）。**任何效果先查速查表 `references/vanilla-modifiers.md`**（官方 1000+ ModifierType 全清单，grep 关键词）——确认官方有现成类型再写；没有现成 ModifierType 就换实现思路，不要硬编新名字。
 
 ## 2. 挂载表（Entity-Modifier Tables）——决定"何时生效"
 

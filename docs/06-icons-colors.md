@@ -65,5 +65,5 @@
 ## 4. 图像字段填"纹理名"不是 ICON_ 名（三个易错点）
 
 1. **`Governors.PortraitImage` / `PortraitImageSelected` / `Image`** → Lua 里直接 `SetTexture(值)`，**全局按纹理名查 BLP**（`ICON_GOVERNOR_CARDINAL` 这类并不存在于 IconDefinitions）；控件约 206x208，给 256 方图正好。
-2. **`Players.Portrait="LEADER_X_NEUTRAL"`** → 外交界面**自动**找同名的 `LEADER_X_NEUTRAL_DIP`（1920x1080），无需在 xml 里配置。
+2. **`Players.Portrait="LEADER_X_NEUTRAL"`** → 外交界面**自动**找同名的 `LEADER_X_NEUTRAL_DIP`，无需在 xml 里配置（尺寸规格：立绘 1024x1024 / 背景 1920x941，见 docs/08）。
 3. 手写 DDS 时 `dwPitchOrLinearSize` = **每行字节数 width×4**，不是整图字节数，写错图像撕裂（详见 docs/08）。

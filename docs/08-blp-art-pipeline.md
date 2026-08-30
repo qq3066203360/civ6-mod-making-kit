@@ -64,13 +64,14 @@ grep "Unable to resolve Package" <日志>/ArtDef.log           # 自定义名会
 | 文明图标 | 22/30/36/44/45/48/50/64/80/256 |
 | 领袖头像 | 32/45/50/55/64/80/256 |
 | 单位图标 | 22/32/38/50/80/256 |
-| 领袖立绘（外交） | 555x709 |
-| `LEADER_X_NEUTRAL`（选人） | 700x1016 |
-| `LEADER_X_NEUTRAL_DIP`（外交背景） | 1920x1080 |
+| 领袖立绘（选人 `LEADER_X_NEUTRAL` / 前景 `ForegroundImage` / 外交立绘） | **1024x1024** |
+| 背景场景（载入 `LEADER_X_LOADING` / 外交 `LEADER_X_NEUTRAL_DIP`） | **1920x941** |
+
+> 推荐规格（实测）：立绘统一 **1024x1024**、背景统一 **1920x941**，两档覆盖全部槽位。引擎对尺寸容忍度高，但统一两档最省心——美术只画两种画布，BLP 体积也更小。
 
 ## 5. 写 DDS 的正确姿势
 
-- 未压缩 BGRA8（`PF_R8G8B8A8_UNORM`）即可，**无需 DXT 编码器**（代价是 BLP 偏大，1920x1080 约 8MB）
+- 未压缩 **RGBA8 内存序**（`PF_R8G8B8A8_UNORM`，像素按 R,G,B,A 字节写入）即可，**无需 DXT 编码器**（代价是 BLP 偏大，1920x941 约 7MB）。⚠️ 必须 RGBA 内存序：Cooker 不做通道转换、把字节流按声明格式原样搬进 BLP（CIVBLP 容器已字节级验证）；若写 BGRA 内存序则引擎 R/B 互换 → 立绘整体发蓝（暖色变冷、黑白不变）
 - **`dwPitchOrLinearSize` = width × 4（每行字节数），不是总字节数**——写错图像撕裂
 
 ## 6. 运行 Cooker

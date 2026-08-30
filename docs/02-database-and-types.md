@@ -56,10 +56,10 @@ INSERT INTO TraitModifiers VALUES ('TRAIT_X', 'MODIFIER_X');
 
 ## 5. 判断一个 Kind 是否存在
 
-所有合法 Kind 都在官方 `Types` 表里。开发时 grep 官方 XML：
+**先查速查表** `references/vanilla-cheatsheet.md` 的 KIND 枚举节（94 个官方值，预生成）；速查表缺失时再精准 grep 官方：
 
 ```
-Base/Assets/Gameplay/Data/*.xml 中搜索 Kind="KIND_xxx"
+grep -rho 'Kind="KIND_[A-Za-z0-9_]*"' "<游戏目录>/Base/Assets/Gameplay/Data" | sort -u
 ```
 
-先确认 Kind 存在，再写 INSERT，避免外键失败。
+先确认 Kind 存在，再写 INSERT，避免外键失败。绝不凭记忆猜 Kind 名。
