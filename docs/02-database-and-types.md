@@ -47,6 +47,7 @@ INSERT INTO TraitModifiers VALUES ('TRAIT_X', 'MODIFIER_X');
 | 实体 | 关键表 | 注意 |
 |------|--------|------|
 | 文明 | Types + Civilizations + CivilizationTraits + CivilizationLeaders | `CivilizationLeaders.CapitalName` 文本键必须查重 |
+| 多领袖文明（1 文明 N 领袖） | 上述之外：Players / PlayerColors / LoadingInfo / DiplomacyInfo / LeaderQuotes **各 N 套**；PlayerItems 文明特色每个领袖一份 | `CivilizationLeaders` 一文明 N 行；结构参考官方双领袖 DLC（印度/希腊） |
 | 领袖 | Types + Leaders + LeaderTraits | 出现于选择界面还需 Players 表（见 docs/01 与 04） |
 | 特色单位 | Types + Units + CivilizationTraits | 必挂 TraitType |
 | 特色区域 | Types + Districts + CivilizationTraits | 3D 模型需两级 artdef（见 docs/07） |

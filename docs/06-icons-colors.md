@@ -52,6 +52,16 @@
 - `GovernorPromotions` 表**没有 Icon 列**——官方用通用图标 `ICON_GOVERNOR_GENERIC_PROMOTION`；自建晋升用 IconAliases 指过去即可。
 - 字体图标（城市栏显示）：需要 `ICON_ATLAS_FONT_..._BASELINE_N` 条目，Name 用区域 Type。
 
+### 2.5 圆形还是方形？按 UI 槽位定（用户实测）
+
+| UI 槽位 | 形状 |
+|---------|------|
+| 文明徽章 / 兵种图标 / 领袖头像 / 总督肖像 | **圆形**（四角 alpha=0） |
+| 建筑图标 / 总督晋升徽章 | **方形不透明** |
+
+- 源图就算画的是圆形图案，只要外层是不透明方块，UI 圆槽一套就**露方角**。
+- 生成立绘/图标时对 AI 明确要求 `circular medallion, contained within the circle`，然后裁到圆盘外接框——水印通常落在圆外，一并被切掉，不用再单独去水印。
+
 ## 3. 颜色系统（ColorManager 独立数据库）
 
 ```xml
@@ -65,5 +75,8 @@
 ## 4. 图像字段填"纹理名"不是 ICON_ 名（三个易错点）
 
 1. **`Governors.PortraitImage` / `PortraitImageSelected` / `Image`** → Lua 里直接 `SetTexture(值)`，**全局按纹理名查 BLP**（`ICON_GOVERNOR_CARDINAL` 这类并不存在于 IconDefinitions）；控件约 206x208，给 256 方图正好。
+   - ⚠️ **两个隐形坑（实测"总督没图"的完整根因）**：
+     - `Image="GOVERNOR_X"` 会让 UI 去找 **`ICON_GOVERNOR_X`**，且还有 `_FILL`/`_SLOT`/`_PROMOTION` 三个变体——**缺一个就空白**。四个条目可指向同一个 Atlas 同一 Index（省图）。
+     - `PortraitImage` 必须写**完整纹理名含 `_256` 后缀**（如 `GOVERNOR_X_256`），**引擎不会自动补后缀**。
 2. **`Players.Portrait="LEADER_X_NEUTRAL"`** → 外交界面**自动**找同名的 `LEADER_X_NEUTRAL_DIP`，无需在 xml 里配置（尺寸规格：立绘 1024x1024 / 背景 1920x941，见 docs/08）。
 3. 手写 DDS 时 `dwPitchOrLinearSize` = **每行字节数 width×4**，不是整图字节数，写错图像撕裂（详见 docs/08）。

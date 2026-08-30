@@ -25,6 +25,38 @@
 - ❌ `pPlayer:GetCivilizationType()` —— 不存在 → 每回合 runtime error
 - ✅ 判断文明/领袖**一律**用 `PlayerConfigurations`
 
+### 档位映射：排序方向必须匹配遍历方向（致命 bug 实例）
+
+```lua
+-- ❌ 错误（真实案例）：降序表 + ipairs 正向遍历 + 返回"已过档数"
+local T = {85, 75, 60, 55, 45, 40, 30}   -- 降序阈值
+for i, threshold in ipairs(T) do
+    if combat >= threshold then
+        return i - 1   -- i=1（最高阈值 85）→ 档位 0！
+    end
+end
+-- 结果完全颠倒：现代装甲(95) 第一个就匹配 85 → 档位0(+0)；
+-- 远古骑兵(36) 一路落到 30 → 档位6(+55)
+```
+
+正确写法二选一（目标：战斗力越高级位越高）：
+
+```lua
+-- ✅ 方案A：升序表 + 反向遍历
+local T = {30, 40, 45, 55, 60, 75, 85}
+for i = #T, 1, -1 do
+    if combat >= T[i] then return i - 1 end   -- 95→6，36→0
+end
+
+-- ✅ 方案B：降序表 + 正向遍历（返回"未过档数"）
+local T = {85, 75, 60, 55, 45, 40, 30}
+for i, threshold in ipairs(T) do
+    if combat >= threshold then return #T - i end   -- 95→6，36→0
+end
+```
+
+任何"按数值映射档位/等级"的系统，动手前先想清楚**排序方向 × 遍历方向 × 返回索引**三者的匹配关系，并用最高/最低两个边界值各验一遍。
+
 ## 4. 标准骨架（每回合回调）
 
 ```lua

@@ -71,7 +71,8 @@ grep "Unable to resolve Package" <日志>/ArtDef.log           # 自定义名会
 
 ## 5. 写 DDS 的正确姿势
 
-- 未压缩 **RGBA8 内存序**（`PF_R8G8B8A8_UNORM`，像素按 R,G,B,A 字节写入）即可，**无需 DXT 编码器**（代价是 BLP 偏大，1920x941 约 7MB）。⚠️ 必须 RGBA 内存序：Cooker 不做通道转换、把字节流按声明格式原样搬进 BLP（CIVBLP 容器已字节级验证）；若写 BGRA 内存序则引擎 R/B 互换 → 立绘整体发蓝（暖色变冷、黑白不变）
+- 未压缩 **RGBA8 内存序**（`PF_R8G8B8A8_UNORM`，像素按 R,G,B,A 字节写入）即可，**无需 DXT 编码器**（代价是 BLP 偏大，1920x941 约 7MB）。⚠️ 必须 RGBA 内存序：Cooker 不做通道转换、把字节流按声明格式原样搬进 BLP（CIVBLP 容器已字节级验证）；若写 BGRA 内存序则引擎 R/B 互换 → 立绘整体发蓝（暖色变冷、黑白不变）。
+  - **打包后自检（健康信号）**：读 BLP 首像素——大色块为海洋/夜空的图应 **B > R**；黑白灰不变、暖冷互换 = 通道反了；半透明发蓝 = alpha 不足；写完 DDS 后立刻读回校验（`tobytes("raw","RGBA")` + 断言）可在进游戏前抓出问题。
 - **`dwPitchOrLinearSize` = width × 4（每行字节数），不是总字节数**——写错图像撕裂
 
 ## 6. 运行 Cooker
@@ -89,6 +90,8 @@ Civ6AssetCooker_FinalRelease.exe --absolute_paths --no_mt \
 （参数抄自 `<SDK>\ModBuddy\Civ6.targets` 的 `XLPCookerCmdWindows`；`--shaders` 已废弃可省。`--mode` 也支持 `ArtDef` / `Dependency`。）
 
 > ⚠️ 路径含撇号/空格时 shell 引号易错，建议从 Python 脚本驱动 Cooker。
+
+> ⚠️ **多领袖 mod 的纹理顺序**：Cooker 按**纹理尺寸**分组打包（实测大尺寸在前、小尺寸在后）；`UILeaders.xlp` 里 entry 的声明顺序必须与之一一同步——顺序错位可能读到错误纹理（表现为立绘错乱/金发默认领袖）。
 
 ## 7. 接到 mod 里
 

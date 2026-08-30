@@ -74,6 +74,15 @@ description: 文明6 (Civilization VI) mod 制作全流程方法论，附原版�
 29. 排查前先 `grep "Loading Mod -" Modding.log` 确认实际启用了哪些 mod（创意工坊 mod 也算）。
 30. 测试必须**新开一局**：旧存档不重载 mod 数据。
 
+### 实战补遗（多领袖 / 高阶场景）
+31. **Lua 档位映射：排序方向必须匹配遍历方向**。降序表 `{85,75,60,...}` + `ipairs` 正向遍历 = 第一个满足条件的永远是最高阈值 → 档位完全颠倒。正确写法：升序表+反向遍历，或降序表+正向遍历返回 `#T-i`。任何"按数值映射档位"的代码先想清楚方向。
+32. **数值假设永远以官方 XML 为准**：写代码前先 grep 官方 `Units.xml` 查真实 Combat（如骑兵系 Horseman=36 / Knight=50 / Cavalry=62 / ModernArmor=95）——凭印象/旧资料写的数值几乎全错。
+33. **LoadingInfo 与 DiplomacyInfo 表结构不同**：`LoadingInfo` 主键是 `LeaderType`（`<Row LeaderType="LEADER_X" .../>`）；`DiplomacyInfo` 主键是 `Type` 但实际填 LeaderType（`<Row Type="LEADER_X" BackgroundImage="..."/>`）。两表都放游戏数据 XML（`<GameData>` 根）走 UpdateDatabase 即可，无需前端动作。
+34. **多领袖 mod（一文明 N 领袖）**：`CivilizationLeaders` 一文明 N 行；Players / PlayerColors / LoadingInfo / DiplomacyInfo / LeaderQuotes 各 N 套；文明特色条目（PlayerItems 等）**每个领袖都要列一份**。结构参考官方双领袖 DLC（印度/希腊）。
+35. **多领袖 BLP 纹理顺序**：Cooker 按**纹理尺寸**分组打包（大尺寸在前）；`UILeaders.xlp` 的 entry 顺序必须与之同步——顺序错位可能读到错误纹理（表现为立绘错乱/金发默认领袖）。
+36. **图标圆/方按 UI 槽位定**：文明徽章、兵种图标、领袖头像、总督肖像=**圆形**（四角 alpha=0）；建筑图标、总督晋升徽章=**方形不透明**。源图就算画的是圆形图案，只要外层是不透明方块，UI 圆槽一套就露方角——生成时要求 "circular medallion contained within the circle"，裁到圆盘外接框（水印通常落在圆外，一并切掉）。
+37. **总督形象没图 = 两个 bug 叠加**：①`Governors.Image="GOVERNOR_X"` 会让 UI 去找 **`ICON_GOVERNOR_X`** 及 `_FILL`/`_SLOT`/`_PROMOTION` 三个变体，缺一个就空白（四个可指向同一 Atlas 同一 Index 省图）；②`PortraitImage` 必须写**完整纹理名含 `_256` 后缀**，引擎不会自动补。
+
 ## Token 经济（先读表，再动手）
 
 写 mod 最烧 token 的行为是反复遍历原版文件。**任何查询严格按下面顺序走**：

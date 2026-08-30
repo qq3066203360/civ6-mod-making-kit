@@ -75,6 +75,13 @@ ArtDefs/Civilizations.artdef
    - `DiplomacyInfo`：`BackgroundImage=<LEADER_X_NEUTRAL_DIP>`（背景 1920x941）
    - `Players.PortraitBackground`：缺省用名为 `<LeaderType>_BACKGROUND` 的纹理即可（PlayerSetupLogic.lua 优先读字段，fallback 按纹理名）
 
+> ⚠️ **两表行格式不同，别抄混**（实测）：
+> - `LoadingInfo` 主键是 `LeaderType`：`<Row LeaderType="LEADER_X" ForegroundImage="..." BackgroundImage="..." PlayDawnOfManAudio="1"/>`
+> - `DiplomacyInfo` 主键是 `Type`（但实际填 LeaderType 的值）：`<Row Type="LEADER_X" BackgroundImage="..."/>`
+> - 两表都放游戏数据 XML（`<GameData>` 根包裹），modinfo 加 InGameActions UpdateDatabase 即可生效。
+>
+> **多领袖 mod**：以上每张表每个领袖各一行/一套（Players、PlayerColors、LoadingInfo、DiplomacyInfo、LeaderQuotes 各 N 套），PlayerItems 文明特色每个领袖一份。
+
 > 注意：音乐在 `Civilizations.artdef`，删掉 Leaders.artdef 不影响主题音乐。
 
 ## 6. 番外：自定义速度（GameSpeeds，最终版机制）

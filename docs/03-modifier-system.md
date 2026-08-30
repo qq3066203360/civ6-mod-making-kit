@@ -102,6 +102,23 @@ RequirementSets（需求集合）← RequirementSetRequirements（集合↔需�
 ### 实战验证过的例子
 
 - `REQUIREMENT_CITY_HAS_DISTRICT` + `DistrictType` → 城市有某区域
+
+### 精确授予单位 ability（只给指定单位，不污染整个 class）
+
+❌ 勿把 ability 挂到 `TypeTags` 的 `CLASS_X` 上——会污染**所有**同 class 单位。
+
+✅ 正确做法：`MODIFIER_PLAYER_UNITS_GRANT_ABILITY` + `SubjectRequirementSetId`（RequirementSet → `REQUIREMENT_UNIT_TYPE_MATCHES`，参数 UnitType 限定具体单位类型）：
+
+```xml
+<Row Type="REQSET_ONLY_UNIT_X" RequirementSetType="REQUIREMENTSET_TEST_ALL"/>
+<Row RequirementSetId="REQSET_ONLY_UNIT_X" RequirementId="REQ_UNIT_TYPE_X"/>
+<Row Type="REQ_UNIT_TYPE_X" RequirementType="REQUIREMENT_UNIT_TYPE_MATCHES" Inverse="false"/>
+<Row RequirementId="REQ_UNIT_TYPE_X" Name="UnitType" Value="UNIT_X"/>
+<Row ModifierId="MY_GRANT" ModifierType="MODIFIER_PLAYER_UNITS_GRANT_ABILITY"
+     SubjectRequirementSetId="REQSET_ONLY_UNIT_X"/>
+```
+
+> `REQUIREMENT_UNIT_TYPE_MATCHES` 的存在性可在 `references/vanilla-modifiers.md` 里 grep 验证。
 - `REQUIREMENT_UNIT_TAG_MATCHES` + `Tag=CLASS_RELIGIOUS_ALL` → 宗教单位
 - `REQUIREMENT_PLAYER_HAS_TECHNOLOGY` + `TechnologyType` → 已解锁科技
 
