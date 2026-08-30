@@ -107,3 +107,4 @@ python scripts/scan_logs.py --logs "<游戏日志目录>"
 - [Hemmelfort 中文教程](https://hemmelfort.github.io/civ6/)
 - CivFanatics 社区《Using Modifiers》系列
 - Steam 创意工坊中所有无私奉献的 mod 作者
+- 使用者“HA会长”为我补充的准确背景图片尺寸数据以及使用体验反馈。
