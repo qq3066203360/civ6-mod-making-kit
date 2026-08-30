@@ -30,7 +30,6 @@
 
 - 本项目的动机与说明见 [DISCLAIMER.md](./DISCLAIMER.md)
 - 如果你觉得这份资料对你有帮助，欢迎 ⭐ Star；如果你在创意工坊或社区的原作被本资料参考且感到不适，请联系我，我会立即处理。
-- 第一次用 GitHub？上传步骤见 [GITHUB_UPLOAD_GUIDE.md](./GITHUB_UPLOAD_GUIDE.md)
 
 ## 目录结构
 
