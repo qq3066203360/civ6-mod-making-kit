@@ -71,8 +71,8 @@ ArtDefs/Civilizations.artdef
 1. **不提供 Leaders.artdef**（modinfo `<Files>` 和 dep 的 `ArtDefPath` 都不声明）→ 3D 场景自动回退 `FallbackLeaders.artdef` 的 `FALLBACK_NEUTRAL_*` 立绘
 2. **包名官方标准**：立绘包=`LeaderFallbackImages`、UI 图包=`UI/UI_Leaders`（见 docs/08）
 3. **三张表**（纹理进 `UI/UI_Leaders.blp`）：
-   - `LoadingInfo`：`ForegroundImage=<LEADER_X_NEUTRAL>`（立绘 1024x1024）+ `BackgroundImage=<LEADER_X_LOADING>`（背景 1920x941）+ `PlayDawnOfManAudio=1`
-   - `DiplomacyInfo`：`BackgroundImage=<LEADER_X_NEUTRAL_DIP>`（背景 1920x941）
+   - `LoadingInfo`：`ForegroundImage=<LEADER_X_NEUTRAL>`（竖版立绘 1:1 直显）+ `BackgroundImage=<LEADER_X_LOADING>`（**横版 1920x1080 无角色纯场景**）+ `PlayDawnOfManAudio=1`
+   - `DiplomacyInfo`：`BackgroundImage=<LEADER_X_NEUTRAL_DIP>`（横版 1920x1080）
    - `Players.PortraitBackground`：缺省用名为 `<LeaderType>_BACKGROUND` 的纹理即可（PlayerSetupLogic.lua 优先读字段，fallback 按纹理名）
 
 > ⚠️ **两表行格式不同，别抄混**（实测）：
@@ -81,6 +81,11 @@ ArtDefs/Civilizations.artdef
 > - 两表都放游戏数据 XML（`<GameData>` 根包裹），modinfo 加 InGameActions UpdateDatabase 即可生效。
 >
 > **多领袖 mod**：以上每张表每个领袖各一行/一套（Players、PlayerColors、LoadingInfo、DiplomacyInfo、LeaderQuotes 各 N 套），PlayerItems 文明特色每个领袖一份。
+
+> ⚠️ **载入界面的三个实测铁律**：
+> 1. 载入 UI 的 `StretchMode="Auto"` 无 Size = 贴图**原尺寸 1:1 绘制**——背景矮了下面露缝、竖了两端露黑边（1080x1920 在 1920 屏各露 ~420px），必须横版 1920x1080。
+> 2. **背景与 NEUTRAL 立绘必须独立源**：背景嵌了角色、立绘又用同一张 → 同屏双角色。背景=无角色纯场景，剪影/立绘单独出。
+> 3. 立绘 Portrait 全图 1:1 直显**零裁切**——"领袖下半身消失"几乎都是构建端 trim 切的（哪怕只为去水印裁 300px = 切掉源图底部 19.5%）。构图安全线：**人物全身落在源图上部 ~78% 内**，下次构建 trim 归零。
 
 > 注意：音乐在 `Civilizations.artdef`，删掉 Leaders.artdef 不影响主题音乐。
 

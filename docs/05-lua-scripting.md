@@ -87,3 +87,13 @@ GameEvents.OnGameTurnStarted.Add(OnTurnStart)
 - [ ] `Members()` 正确用 `(i, unit)` 双变量
 - [ ] 语法检查（可用 luaparser）
 - [ ] 新开一局实测（旧存档不重载 mod 数据）
+
+## 7. 步进式幂等档位（Lua 无 RemoveModifier）
+
+Lua 没有 RemoveModifier API，AttachModifierByID 只会永久累加——**做不了"档位切换"**。动态成长类能力（如"每 2 座建筑全城 +1"）用**步进式幂等**：
+
+1. 每档一个 STEP modifier（Amount 只含本级增量：+1/+2/+3…，不是累积总量）
+2. `OwnerStackLimit` / `SubjectStackLimit=1` 防同档重复挂载
+3. Lua 用 `GetProperty` 记录已达档位，只增不减；达到新档才挂下一档
+
+效果：重进游戏、重跑脚本、旧存档加载，结果都幂等——不翻倍、不丢档。

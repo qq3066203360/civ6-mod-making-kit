@@ -62,7 +62,7 @@ description: 文明6 (Civilization VI) mod 制作全流程方法论，附原版�
 
 ### 文本与界面
 21. `Civilizations.Description` 是加载界面**顶部大标题**，官方格式是短词（如 "Japanese Empire"），绝不写长文；文明长背景写 `LOC_LOADING_INFO_<LeaderType>`。
-22. `Players.Portrait="LEADER_X_NEUTRAL"` 会自动找同名 `LEADER_X_NEUTRAL_DIP`，无需配置。**尺寸规格（实测推荐）**：立绘=1024x1024，背景场景=1920x941。
+22. `Players.Portrait="LEADER_X_NEUTRAL"` 会自动找同名 `LEADER_X_NEUTRAL_DIP`，无需配置。**尺寸规格（游戏实测）**：立绘 NEUTRAL=竖版原图 **1:1 直显**（官方基准 700x1016，构建端绝不 trim 底部——切了就"半身/缺脚"）；载入/外交背景=**横版 1920x1080**。背景矮了在下面露缝、竖了在两端露黑边——UI 的 `StretchMode="Auto"` 是原尺寸绘制不缩放（铁律 38）。
 23. `Governors.PortraitImage` 填**纹理名**（全局按名查 BLP），不是 `ICON_` 名。
 24. 文本里的 `[ICON_XXX]` token 必须用**官方真实词表**（在官方 `Base/Assets/Text/en_US/*.xml` 里 grep 查全），写错=界面显示原文。
 25. 领袖头像源图必须**预裁成圆形**（UI 不做遮罩）；文明图标反而是方形。
@@ -80,8 +80,22 @@ description: 文明6 (Civilization VI) mod 制作全流程方法论，附原版�
 33. **LoadingInfo 与 DiplomacyInfo 表结构不同**：`LoadingInfo` 主键是 `LeaderType`（`<Row LeaderType="LEADER_X" .../>`）；`DiplomacyInfo` 主键是 `Type` 但实际填 LeaderType（`<Row Type="LEADER_X" BackgroundImage="..."/>`）。两表都放游戏数据 XML（`<GameData>` 根）走 UpdateDatabase 即可，无需前端动作。
 34. **多领袖 mod（一文明 N 领袖）**：`CivilizationLeaders` 一文明 N 行；Players / PlayerColors / LoadingInfo / DiplomacyInfo / LeaderQuotes 各 N 套；文明特色条目（PlayerItems 等）**每个领袖都要列一份**。结构参考官方双领袖 DLC（印度/希腊）。
 35. **多领袖 BLP 纹理顺序**：Cooker 按**纹理尺寸**分组打包（大尺寸在前）；`UILeaders.xlp` 的 entry 顺序必须与之同步——顺序错位可能读到错误纹理（表现为立绘错乱/金发默认领袖）。
-36. **图标圆/方按 UI 槽位定**：文明徽章、兵种图标、领袖头像、总督肖像=**圆形**（四角 alpha=0）；建筑图标、总督晋升徽章=**方形不透明**。源图就算画的是圆形图案，只要外层是不透明方块，UI 圆槽一套就露方角——生成时要求 "circular medallion contained within the circle"，裁到圆盘外接框（水印通常落在圆外，一并切掉）。
+36. **图标圆/方按 UI 槽位定（游戏实测）**：文明徽章、兵种图标、领袖头像、**建筑图标**=**圆形**（四角 alpha=0）；**总督肖像=抠图无背景（非圆形！）**——官方默认就是透明抠图人物；总督晋升徽章=方形（暂定待实测）。源图就算画的是圆形图案，只要外层是不透明方块，UI 圆槽一套就露方角——生成时要求 "circular medallion contained within the circle"，裁到圆盘外接框。
 37. **总督形象没图 = 两个 bug 叠加**：①`Governors.Image="GOVERNOR_X"` 会让 UI 去找 **`ICON_GOVERNOR_X`** 及 `_FILL`/`_SLOT`/`_PROMOTION` 三个变体，缺一个就空白（四个可指向同一 Atlas 同一 Index 省图）；②`PortraitImage` 必须写**完整纹理名含 `_256` 后缀**，引擎不会自动补。
+
+### 实战补遗二（美术实测与诊断，38-49）
+38. **`StretchMode="Auto"` 无 Size = 贴图原尺寸 1:1 绘制，不缩放铺满**：竖版背景（如 1080x1920）在 1920 屏两端各露 ~420px 黑边；矮版背景下面露缝。背景类图必须按目标屏幕比例出图。
+39. **载入背景与 NEUTRAL 立绘必须独立源**：背景图嵌了角色、立绘又用同一张 → 载入界面同屏两个角色。背景=**无角色纯场景**横版，剪影/立绘单独出。
+40. **"领袖图下半身消失"先查构建裁切**：载入 Portrait 全图 1:1 直显零裁切，问题几乎都出在构建端 trim（哪怕只为去水印裁的 300px，就切掉源图底部 19.5%）。构图安全线：**人物全身落在源图上部 ~78% 内**；下次构建 trim 归零。
+41. **XMLSerializer 错误顺序暴露**：一次只报第一个错误，修完重启才暴露下一个——连环错要靠模拟加载一次抓全。`UNIQUE constraint failed`（重复表块/撞官方已有 ID）与写错表名**同样中止该文件后续所有表**。
+42. **改完 XML 三查**：①每表块数=1（`grep -c "<表名>"`）②自定义 ID 先 grep 官方查重（语义一致就复用官方，别重复定义）③不留 `=""` 空串属性——官方从不写空串，空串≠NULL 会撞外键。
+43. **总督肖像=rembg 抠图无背景** + alpha 拉实（<10 置 0 清噪点、≥128 拉 255 防衣袍透底），**不加圆形遮罩**（切发丝）。AI 生图的 `background:"transparent"` 是假透明（棋盘格印在 RGB 里、alpha 全 255），抠完必须检查透明像素数量。
+44. **立绘融入 UI 两招**：暗角融合（边缘渐变到 UI 底色，只动 RGB 不动 alpha）；总督 256 图标用**头肩特写裁切+锐化**，别拿全身图直接缩——人脸占比 20% 出来就是马赛克。
+45. **水印默认只检测不裁切**（平坦背景/海面会误判成水印），检出才处理且位置感知，禁固定 trim_bottom。批量推广任何视觉改动前，先做像素级模拟预览再全量应用。
+46. **Lua 无 RemoveModifier**：动态档位用"步进式幂等"——STEP 累加档 + `OwnerStackLimit/SubjectStackLimit=1` + `GetProperty` 记已达档，只增不减，不做档位切换。
+47. **`REQUIREMENT_PLAYER_IS_AI` 语义="非人类"**：蛮族和城邦也满足——只给大文明 AI 上增益必须组合 requirement set（加 `REQUIREMENT_PLAYER_IS_BARBARIAN` + Inverse=true）排除蛮族。
+48. **BLP 顺序验证用纹理名字符串法**（像素指纹法对图标无区分度）；3+ 领袖时 Cooker 会重排 BLP 条目，用**两遍 Cooker** 收敛 XLP 与 BLP 物理顺序一致（输出 ALL ALIGNED）。
+49. **判据方法论**：当检查结果"两个候选值几乎相等"时，别靠浮点噪声定胜负，要换判据本身；别在已被证明的检查上再叠启发式——只会制造假警报。
 
 ## Token 经济（先读表，再动手）
 

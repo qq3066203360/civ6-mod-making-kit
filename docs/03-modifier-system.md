@@ -85,6 +85,7 @@ RequirementSets（需求集合）← RequirementSetRequirements（集合↔需�
 - `RequirementSetType`：`REQUIREMENTSET_TEST_ALL`（全满足）/ `REQUIREMENTSET_TEST_ANY`（任一满足）
 - 挂在 modifier 上：`OwnerRequirementSetId`（判定 Owner）/ `SubjectRequirementSetId`（判定 Subject）
 - `Inverse=true` 可反转（如"未建造某建筑时生效"）
+- ⚠️ **`REQUIREMENT_PLAYER_IS_AI` 语义是"非人类"**——蛮族和城邦也满足。只给大文明 AI 上增益必须组合 requirement set：`REQUIREMENT_PLAYER_IS_AI` + `REQUIREMENT_PLAYER_IS_BARBARIAN`（Inverse=true），否则蛮族会比大文明更享受你的"AI 加成"。
 
 ### Requirement 分类（Sukritact Wiki 200+ 种）
 
